@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Factor Tracker</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background-color: #f8f9fa;
+            padding: 6px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 600px;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+        }
+
+        .reset-button {
+            background-color: #f44336;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 20px;
+            height: 20px;
+            font-size: 12px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            line-height: 1;
+        }
+
+        .reset-button:hover {
+            background-color: #d32f2f;
+            transform: translateY(-1px);
+        }
+
+        .ratio-info {
+            display: flex;
+            gap: 24px;
+            align-items: center;
+            margin-bottom: 16px;
+            padding: 8px 0;
+        }
+
+        .section {
+            background: white;
+            border-radius: 4px;
+            padding: 6px;
+            margin-bottom: 4px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+
+        .available-section {
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            margin-bottom: 6px;
+        }
+
+        .divider {
+            height: 1px;
+            background-color: #e0e0e0;
+            margin: 6px 0;
+        }
+
+        .selected-grid-container {
+        }
+
+        .factor-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+        }
+
+        .selected-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 3px;
+            width: 400px;
+        }
+
+        .factor-cell {
+            width: 30px;
+            height: 30px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            user-select: none;
+        }
+
+        .type-label {
+            width: 40px;
+            height: 40px;
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 18px;
+            background-color: #333;
+            color: white;
+            margin-right: 8px;
+        }
+
+        .available-factor {
+            background-color: #e0e0e0;
+            color: #333;
+        }
+
+        .available-factor:hover {
+            background-color: #d0d0d0;
+            transform: translateY(-1px);
+        }
+
+        .selected-factor {
+            background-color: #000;
+            color: white;
+        }
+
+        .selected-factor:hover {
+            background-color: #333;
+            transform: translateY(-1px);
+        }
+
+        .total-cell {
+            background-color: #90EE90;
+            color: #333;
+        }
+
+        .total-cell:hover {
+            background-color: #7FDD7F;
+        }
+
+        .empty-state {
+            color: #999;
+            font-style: italic;
+            font-size: 14px;
+            display: flex;
+            align-items: center;
+            margin-left: 8px;
+        }
+
+        .ratio-summary {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .ratio-label {
+            font-size: 11px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            font-weight: 600;
+        }
+
+        .ratio-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .ratio-match {
+            font-size: 18px;
+            font-weight: 700;
+            color: #2196F3;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1 style="color: #333; font-size: 24px; font-weight: 700; margin: 0;">
+	    <span class="ratio-match" id="closestMatch">-</span>
+	    </h1>
+            <button class="reset-button" id="resetAll">x</button>
+        </div>
+        <div class="section">
+            <div class="available-section">
+                <div class="factor-grid" id="availableGrid-attacker"></div>
+            </div>
+            <div class="divider"></div>
+            <div class="selected-grid-container">
+                <div class="selected-grid" id="selectedGrid-attacker"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="available-section">
+                <div class="factor-grid" id="availableGrid-defender"></div>
+            </div>
+            <div class="divider"></div>
+            <div class="selected-grid-container">
+                <div class="selected-grid" id="selectedGrid-defender"></div>
+            </div>
+        </div>
+
+        <div class="section">
+            <div class="ratio-display">
+                <div class="ratio-summary">
+                    <span class="ratio-label">Current Ratio:</span>
+                    <span class="ratio-value" id="currentRatio">0:0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Configuration for each instance
+        const factorConfigs = {
+            attacker: [3, 5, 7, 9, 11, 12, 15],
+            defender: [3, 5, 7, 9, 11, 12, 15]
+        };
+
+        // Ratio configuration
+        const ratioConfig = {
+            ratios: [
+                { attacker: 1, defender: 1 },  // 1:1
+                //{ attacker: 3, defender: 2 },  // 3:2
+                { attacker: 2, defender: 1 },  // 2:1
+                { attacker: 3, defender: 1 },  // 3:1
+                { attacker: 5, defender: 1 }   // 5:1
+            ],
+            rounding: 'down' // 'nearest' or 'down'
+        };
+
+        // State for each instance
+        const factorState = {
+            attacker: [],
+            defender: []
+        };
+
+        // Create factor tracker instance
+        function initializeTracker(type) {
+            const availableGrid = document.getElementById(`availableGrid-${type}`);
+            const selectedGrid = document.getElementById(`selectedGrid-${type}`);
+            const availableFactors = factorConfigs[type];
+
+
+            const labelCell = document.createElement('div');
+            labelCell.className = 'factor-cell total-cell';
+            labelCell.textContent = type == "attacker" ? "A" : "D";
+            availableGrid.appendChild(labelCell);
+            
+            // Add available factors
+            availableFactors.forEach(factor => {
+                const cell = document.createElement('div');
+                cell.className = 'factor-cell available-factor';
+                cell.textContent = factor;
+                cell.addEventListener('click', () => addFactor(type, factor));
+                availableGrid.appendChild(cell);
+            });
+
+            // Add factor to selected
+            function addFactor(trackerType, factor) {
+                factorState[trackerType].push(factor);
+                updateDisplay(trackerType);
+            }
+
+            // Remove factor from selected
+            function removeFactor(trackerType, index) {
+                factorState[trackerType].splice(index, 1);
+                updateDisplay(trackerType);
+            }
+
+            // Clear all factors
+            function clearAll(trackerType) {
+                factorState[trackerType] = [];
+                updateDisplay(trackerType);
+            }
+
+            // Update the selected display
+            function updateDisplay(trackerType) {
+                const grid = document.getElementById(`selectedGrid-${trackerType}`);
+                grid.innerHTML = '';
+                
+                // Add total cell
+                const total = factorState[trackerType].reduce((sum, f) => sum + f, 0);
+                const totalCell = document.createElement('div');
+                totalCell.className = 'factor-cell total-cell';
+                totalCell.textContent = total;
+                totalCell.addEventListener('click', () => clearAll(trackerType));
+                grid.appendChild(totalCell);
+                
+                // Add empty state if needed
+                if (factorState[trackerType].length === 0) {
+                    const emptyState = document.createElement('span');
+                    emptyState.className = 'empty-state';
+                    emptyState.textContent = 'Click factors above to add them';
+                    grid.appendChild(emptyState);
+                }
+                
+                // Add selected factors
+                factorState[trackerType].forEach((factor, index) => {
+                    const cell = document.createElement('div');
+                    cell.className = 'factor-cell selected-factor';
+                    cell.textContent = factor;
+                    cell.addEventListener('click', () => removeFactor(trackerType, index));
+                    grid.appendChild(cell);
+                });
+
+                // Update ratio analysis
+                updateRatioAnalysis();
+            }
+
+            // Make functions available globally for this instance
+            window[`addFactor_${type}`] = addFactor;
+            window[`removeFactor_${type}`] = removeFactor;
+            window[`clearAll_${type}`] = clearAll;
+            window[`updateDisplay_${type}`] = updateDisplay;
+            
+            // Initial display
+            updateDisplay(type);
+        }
+
+        // Ratio analysis functions
+        function updateRatioAnalysis() {
+            const attackerTotal = factorState.attacker.reduce((sum, f) => sum + f, 0);
+            const defenderTotal = factorState.defender.reduce((sum, f) => sum + f, 0);
+            
+            // Update current ratio display
+            const currentRatioEl = document.getElementById('currentRatio');
+            currentRatioEl.textContent = `${attackerTotal}:${defenderTotal}`;
+            
+            // Find closest match
+            const closestRatio = findClosestRatio(attackerTotal, defenderTotal);
+            const closestMatchEl = document.getElementById('closestMatch');
+            
+            if (closestRatio) {
+                closestMatchEl.textContent = `${closestRatio.attacker}:${closestRatio.defender}`;
+            } else {
+                closestMatchEl.textContent = '-';
+            }
+        }
+
+        function findClosestRatio(attackerTotal, defenderTotal) {
+            if (defenderTotal === 0) return null;
+            
+            const actualRatio = attackerTotal / defenderTotal;
+            let bestMatch = null;
+            let bestScore = Infinity;
+            
+console.log("---");
+            ratioConfig.ratios.forEach(ratio => {
+                const configRatio = ratio.attacker / ratio.defender;
+                let score;
+                
+                if (ratioConfig.rounding === 'down') {
+                    // For 'down', only consider ratios where actual >= config ratio
+                    if (actualRatio >= configRatio) {
+                        score = actualRatio - configRatio;
+                    } else {
+                        score = Infinity; // Don't consider this ratio
+                    }
+                } else { // 'nearest'
+                    score = Math.abs(actualRatio - configRatio);
+console.log(score);
+                }
+                
+                if (score < bestScore) {
+                    bestScore = score;
+                    bestMatch = ratio;
+                }
+            });
+            
+            return bestMatch;
+        }
+
+        // Initialize both trackers
+        initializeTracker('attacker');
+        initializeTracker('defender');
+        
+        // Reset all button functionality
+        document.getElementById('resetAll').addEventListener('click', () => {
+            factorState.attacker = [];
+            factorState.defender = [];
+            window.updateDisplay_attacker('attacker');
+            window.updateDisplay_defender('defender');
+        });
+        
+        // Initial ratio analysis
+        updateRatioAnalysis();
+    </script>
+</body>
+</html>
