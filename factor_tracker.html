@@ -160,7 +160,7 @@
         }
 
         .total-cell:hover {
-            background-color: #7FDD7F;
+            background-color: #c0c0c0;
         }
 
         .empty-state {
@@ -197,6 +197,89 @@
             font-weight: 700;
             color: #2196F3;
         }
+
+
+        <!-- DRM style -->
+        .button-group {
+            margin-bottom: 16px;
+        }
+
+        .group-label {
+            font-size: 12px;
+            font-weight: 600;
+            color: #666;
+            margin-bottom: 6px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .buttons-section {
+            border: 1px solid #666;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .toggle-button {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px 14px;
+            border: none;
+            border-bottom: 1px solid #666;
+            border-radius: 0;
+            background-color: transparent;
+            color: #333;
+            font-size: 14px;
+            font-weight: 500;
+            cursor: pointer;
+            width: 100%;
+        }
+
+        .toggle-button:last-child {
+            border-bottom: none;
+        }
+
+        .toggle-button:hover {
+            border-color: #333;
+        }
+
+        .toggle-button.active {
+            background-color: #666;
+            color: white;
+            border-color: #666;
+        }
+
+        .toggle-button.active:hover {
+            background-color: #555;
+            border-color: #555;
+        }
+
+
+
+        .total-section {
+            background-color: #e8e8e8;
+            padding: 10px 14px;
+            border-radius: 6px;
+        }
+
+        .total-display {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .total-label {
+            color: #666;
+        }
+
+        .total-value {
+            font-size: 18px;
+        }
     </style>
 </head>
 <body>
@@ -205,7 +288,7 @@
             <h1 style="color: #333; font-size: 24px; font-weight: 700; margin: 0;">
 	    <span class="ratio-match" id="closestMatch">-</span>
 	    </h1>
-            <button class="reset-button" id="resetAll">clear</button>
+            <button class="reset-button" id="resetFactors">clear</button>
         </div>
         <div class="section">
             <div class="available-section">
@@ -227,12 +310,33 @@
             </div>
         </div>
 
+<!--
         <div class="section">
             <div class="ratio-display">
                 <div class="ratio-summary">
                     <span class="ratio-label">Current Ratio:</span>
                     <span class="ratio-value" id="currentRatio">0:0</span>
                 </div>
+            </div>
+        </div>
+-->
+
+
+<br/>
+        <div class="header">
+            <h1 style="color: #333; font-size: 24px; font-weight: 700; margin: 0;">
+	    <span class="ratio-match" id="closestMatch">DRMs</span>
+	    </h1>
+            <button class="reset-button" id="resetDRMs">clear</button>
+        </div>
+
+        <div class="buttons-container" id="buttons-container">
+        </div>
+        
+        <div class="total-section">
+            <div class="total-display">
+                <span class="total-label">Total</span>
+                <span class="total-value" id="total">0</span>
             </div>
         </div>
     </div>
@@ -352,8 +456,8 @@
             const defenderTotal = factorState.defender.reduce((sum, f) => sum + f, 0);
             
             // Update current ratio display
-            const currentRatioEl = document.getElementById('currentRatio');
-            currentRatioEl.textContent = `${attackerTotal}:${defenderTotal}`;
+            //const currentRatioEl = document.getElementById('currentRatio');
+            //currentRatioEl.textContent = `${attackerTotal}:${defenderTotal}`;
             
             // Find closest match
             const closestRatio = findClosestRatio(attackerTotal, defenderTotal);
@@ -404,7 +508,7 @@ console.log(score);
         initializeTracker('defender');
         
         // Reset all button functionality
-        document.getElementById('resetAll').addEventListener('click', () => {
+        document.getElementById('resetFactors').addEventListener('click', () => {
             factorState.attacker = [];
             factorState.defender = [];
             window.updateDisplay_attacker('attacker');
@@ -413,6 +517,124 @@ console.log(score);
         
         // Initial ratio analysis
         updateRatioAnalysis();
+
+
+        // Configuration
+        const CONFIG = {
+            groups: [
+                {
+                    label: "Attacker",
+                    buttons: [
+                        { label: "Disrupted (Attacker)", value: -2 },
+                        { label: "OOS (Attacker)", value: -2 },
+                        { label: "Light Attack", value: -2 },
+                        { label: "Medium Attack", value: 0 },
+                        { label: "Heavy Attack", value: +1 },
+                        { label: "Night (German)", value: +1 },
+                        { label: "Day (Allied) 25th on", value: +1 },
+                        { label: "Town", value: -2 },
+                        { label: "Minor River", value: -1 },
+                        { label: "Village", value: -1 },
+                        { label: "Woods", value: -1 },
+                        { label: "Disrupted (Defender)", value: +2 },
+                        { label: "Isolated (Defender)", value: +2 },
+                    ]
+                },
+            ]
+        };
+
+        class ToggleCalculator {
+            constructor(config) {
+                this.config = config;
+                this.buttonsContainer = document.getElementById('buttons-container');
+                this.totalDisplay = document.getElementById('total');
+                this.resetButton = document.getElementById('resetDRMs');
+                this.total = 0;
+                
+                this.init();
+            }
+
+            init() {
+                this.createButtons();
+                this.resetButton.addEventListener('click', () => this.reset());
+                this.updateTotal();
+            }
+
+            createButtons() {
+                this.config.groups.forEach(group => {
+                    // Create group container
+                    const groupDiv = document.createElement('div');
+                    groupDiv.className = 'button-group';
+                    
+                    // Create group label
+/*
+                    const labelDiv = document.createElement('div');
+                    labelDiv.className = 'group-label';
+                    labelDiv.textContent = group.label;
+                    groupDiv.appendChild(labelDiv);
+*/
+                    
+                    // Create buttons section for this group
+                    const buttonsSection = document.createElement('div');
+                    buttonsSection.className = 'buttons-section';
+                    
+                    // Create buttons for this group
+                    group.buttons.forEach(buttonConfig => {
+                        const button = document.createElement('button');
+                        button.className = 'toggle-button';
+                        button.dataset.value = buttonConfig.value;
+                        button.dataset.label = buttonConfig.label;
+                        
+                        const valueText = buttonConfig.value > 0 ? `+${buttonConfig.value}` : buttonConfig.value;
+                        button.innerHTML = `
+                            <span>${buttonConfig.label}</span>
+                            <span>${valueText}</span>
+                        `;
+                        
+                        button.addEventListener('click', () => this.toggleButton(button));
+                        buttonsSection.appendChild(button);
+                    });
+                    
+                    groupDiv.appendChild(buttonsSection);
+                    this.buttonsContainer.appendChild(groupDiv);
+                });
+            }
+
+            toggleButton(button) {
+                const value = parseInt(button.dataset.value);
+                
+                if (button.classList.contains('active')) {
+                    // Turn off
+                    button.classList.remove('active');
+                    this.total -= value;
+                } else {
+                    // Turn on
+                    button.classList.add('active');
+                    this.total += value;
+                }
+                
+                this.updateTotal();
+            }
+
+            reset() {
+                const buttons = document.querySelectorAll('.toggle-button');
+                buttons.forEach(button => {
+                    button.classList.remove('active');
+                });
+                this.total = 0;
+                this.updateTotal();
+            }
+
+            updateTotal() {
+                this.totalDisplay.textContent = this.total;
+            }
+        }
+
+        // Initialize the calculator when the page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            new ToggleCalculator(CONFIG);
+        });
+
     </script>
 </body>
 </html>
