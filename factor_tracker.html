@@ -35,9 +35,9 @@
             color: white;
             border: none;
             border-radius: 4px;
-            width: 20px;
-            height: 20px;
-            font-size: 12px;
+            width: 80px;
+            height: 40px;
+            font-size: 16px;
             font-weight: 700;
             cursor: pointer;
             transition: all 0.15s ease;
@@ -93,13 +93,13 @@
         .selected-grid {
             display: flex;
             flex-wrap: wrap;
-            gap: 3px;
+            gap: 6px;
             width: 400px;
         }
 
         .factor-cell {
-            width: 30px;
-            height: 30px;
+            width: 40px;
+            height: 40px;
             border-radius: 6px;
             display: flex;
             align-items: center;
@@ -145,9 +145,18 @@
             transform: translateY(-1px);
         }
 
-        .total-cell {
+        .attacker-label-cell {
+            background-color: #FFCCCC;
+            color: #333;
+        }
+
+        .defender-label-cell {
             background-color: #90EE90;
             color: #333;
+        }
+
+        .total-cell {
+            background-color: #d0d0d0;
         }
 
         .total-cell:hover {
@@ -196,7 +205,7 @@
             <h1 style="color: #333; font-size: 24px; font-weight: 700; margin: 0;">
 	    <span class="ratio-match" id="closestMatch">-</span>
 	    </h1>
-            <button class="reset-button" id="resetAll">x</button>
+            <button class="reset-button" id="resetAll">clear</button>
         </div>
         <div class="section">
             <div class="available-section">
@@ -231,13 +240,14 @@
     <script>
         // Configuration for each instance
         const factorConfigs = {
-            attacker: [3, 5, 7, 9, 11, 12, 15],
-            defender: [3, 5, 7, 9, 11, 12, 15]
+            attacker: [2, 3, 4, 5, 6, 7, 8, 11, 12, 15],
+            defender: [4, 5, 6, 7, 8, 9, 12],
         };
 
         // Ratio configuration
         const ratioConfig = {
             ratios: [
+                { attacker: 1, defender: 2 },  // 1:2
                 { attacker: 1, defender: 1 },  // 1:1
                 //{ attacker: 3, defender: 2 },  // 3:2
                 { attacker: 2, defender: 1 },  // 2:1
@@ -261,7 +271,7 @@
 
 
             const labelCell = document.createElement('div');
-            labelCell.className = 'factor-cell total-cell';
+            labelCell.className = `factor-cell ${type}-label-cell`;
             labelCell.textContent = type == "attacker" ? "A" : "D";
             availableGrid.appendChild(labelCell);
             
